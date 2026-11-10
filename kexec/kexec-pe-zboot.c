@@ -51,6 +51,9 @@ int pez_prepare(const char *crude_buf, off_t buf_sz, int *kernel_fd,
 	struct pe32plus_opt_hdr *opt_hdr;
 	struct data_directory *dir;
 
+	if (buf_sz < (off_t)sizeof(*z))
+		return -1;
+
 	z = (const struct linux_pe_zboot_header *)(crude_buf);
 
 	if (memcmp(&z->image_type, "zimg", sizeof(z->image_type))) {
@@ -69,7 +72,8 @@ int pez_prepare(const char *crude_buf, off_t buf_sz, int *kernel_fd,
 		return -1;
 	}
 
-	if (buf_sz < z->payload_offset + z->payload_size) {
+	if ((uint64_t)buf_sz < z->payload_offset ||
+	    (uint64_t)buf_sz - z->payload_offset < z->payload_size) {
 		dbgprintf("%s: PE too small to contain complete payload.\n", __func__);
 		return -1;
 	}
