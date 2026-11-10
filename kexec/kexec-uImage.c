@@ -153,6 +153,9 @@ static int uImage_gz_load(const char *buf, off_t len,
 
 	memset(&strm, 0, sizeof(strm));
 
+	if (len < 10)
+		goto err_free;
+
 	/* Skip magic, method, time, flags, os code ... */
 	skip = 10;
 
@@ -167,20 +170,39 @@ static int uImage_gz_load(const char *buf, off_t len,
 	}
 
 	if (flags & EXTRA_FIELD) {
+		unsigned int extra_len;
+
+		if (len - skip < 2)
+			goto err_free;
+		extra_len = (unsigned char)buf[skip] |
+			    (unsigned char)buf[skip + 1] << 8;
 		skip += 2;
-		skip += buf[10];
-		skip += buf[11] << 8;
+		if (len - skip < extra_len)
+			goto err_free;
+		skip += extra_len;
 	}
 	if (flags & ORIG_NAME) {
-		while (buf[skip++])
-			;
+		while (skip < len && buf[skip] != '\0')
+			skip++;
+		if (skip >= len)
+			goto err_free;
+		skip++; /* skip the '\0' */
 	}
 	if (flags & COMMENT) {
-		while (buf[skip++])
-			;
+		while (skip < len && buf[skip] != '\0')
+			skip++;
+		if (skip >= len)
+			goto err_free;
+		skip++; /* skip the '\0' */
 	}
-	if (flags & HEAD_CRC)
+	if (flags & HEAD_CRC) {
+		if (len - skip < 2)
+			goto err_free;
 		skip += 2;
+	}
+
+	if (skip >= len)
+		goto err_free;
 
 	strm.avail_in = len - skip;
 	strm.next_in = (void *)buf + skip;
