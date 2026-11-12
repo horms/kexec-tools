@@ -888,6 +888,12 @@ static void dump_dmesg_structured(int fd, void (*handler)(char*, unsigned int))
 		imaxdiv_sec = imaxdiv(ts_nsec, 1000000000);
 		imaxdiv_usec = imaxdiv(imaxdiv_sec.rem, 1000);
 
+		if (len >= OUT_BUF_SIZE - 64) {
+			if (handler)
+				handler(out_buf, len);
+			len = 0;
+		}
+
 		len += sprintf(out_buf + len, "[%5llu.%06llu] ",
 			(long long unsigned int)imaxdiv_sec.quot,
 			(long long unsigned int)imaxdiv_usec.quot);
@@ -922,6 +928,11 @@ static void dump_dmesg_structured(int fd, void (*handler)(char*, unsigned int))
 			}
 		}
 
+		if (len >= OUT_BUF_SIZE - 1) {
+			if (handler)
+				handler(out_buf, len);
+			len = 0;
+		}
 		out_buf[len++] = '\n';
 		free(msg);
 		/*
@@ -1124,6 +1135,12 @@ static void dump_record(int fd, struct prb_map *m, unsigned long id,
 	imaxdiv_sec = imaxdiv(ts_nsec, 1000000000);
 	imaxdiv_usec = imaxdiv(imaxdiv_sec.rem, 1000);
 
+	if (offset >= OUT_BUF_SIZE - 64) {
+		if (handler)
+			handler(out_buf, offset);
+		offset = 0;
+	}
+
 	offset += sprintf(out_buf + offset, "[%5llu.%06llu] ",
 		(long long unsigned int)imaxdiv_sec.quot,
 		(long long unsigned int)imaxdiv_usec.quot);
@@ -1169,6 +1186,11 @@ static void dump_record(int fd, struct prb_map *m, unsigned long id,
 		}
 	}
 out:
+	if (offset >= OUT_BUF_SIZE - 1) {
+		if (handler)
+			handler(out_buf, offset);
+		offset = 0;
+	}
 	out_buf[offset++] = '\n';
 
 	if (offset && handler)
